@@ -285,7 +285,7 @@ html,body{height:100%;overflow:hidden}
     <div class="f-row">
       <label class="f-lbl">内容</label>
       <select class="f-sel" id="sch-title-sel" onchange="onSchTitleChange()">
-        <option>エントリー</option><option>個別面談</option><option>インターンシップ</option><option>グループワーク</option><option>RC面談①</option><option>役員面接</option><option>RC面談②</option><option>最終面接</option><option>フォローイベント</option><option>承諾待ち</option><option>内定後フォロー</option><option>内定承諾</option><option>承諾後フォロー</option><option>内定辞退</option><option>内定承諾面談</option><option>不合格</option><option>辞退</option><option>会社説明会</option><option>その他（自由入力）</option</select>
+        <option>エントリー</option><option>個別面談</option><option>インターンシップ</option><option>グループワーク</option><option>RC面談①</option><option>役員面接</option><option>RC面談②</option><option>最終面接</option><option>フォローイベント</option><option>承諾待ち</option><option>内定後フォロー</option><option>内定辞退</option><option>内定承諾</option><option>承諾後フォロー</option><option>承諾後辞退</option><option>内定承諾面談</option><option>不合格</option><option>辞退</option><option>会社説明会</option><option>その他（自由入力）</option</select>
     </div>
     <div class="f-row" id="sch-custom-row"><label class="f-lbl">メモ</label><input class="f-inp" id="sch-title-custom"></div>
     <div class="f-2"><div class="f-row"><label class="f-lbl">日付</label><input class="f-inp" type="date" id="sch-date" onchange="if(this.value){const cb=document.getElementById('sch-scheduling');if(cb.checked){cb.checked=false;const t=document.getElementById('sch-time');if(!t.value)t.value='10:00'};autoFillSchTime()}"></div><div class="f-row"><label class="f-lbl">時刻</label><input class="f-inp" type="time" id="sch-time" value="10:00"></div></div>
@@ -688,13 +688,13 @@ async function _initApp(){
 const RKMAP={'A+':'rk-ap','A':'rk-a','B+':'rk-bp','B':'rk-b','C':'rk-c'}
 const WDAYS=['日','月','火','水','木','金','土']
 const KB_MAIN=[{id:'entry',lbl:'エントリー'},{id:'iv',lbl:'個別面談'},{id:'intern',lbl:'インターンシップ'},{id:'gw',lbl:'グループワーク'},{id:'rc1',lbl:'RC面談①'},{id:'exec',lbl:'役員面接'},{id:'rc2',lbl:'RC面談②'},{id:'final',lbl:'最終面接'}]
-const KB_OFFER=[{id:'offer_wait',lbl:'承諾待ち'},{id:'offer_follow',lbl:'内定後フォロー'},{id:'offer_acc',lbl:'内定承諾'},{id:'offer_post',lbl:'承諾後フォロー'},{id:'offer_dec',lbl:'内定辞退'}]
+const KB_OFFER=[{id:'offer_wait',lbl:'承諾待ち'},{id:'offer_follow',lbl:'内定後フォロー'},{id:'offer_dec',lbl:'内定辞退'},{id:'offer_acc',lbl:'内定承諾'},{id:'offer_post',lbl:'承諾後フォロー'},{id:'offer_post_dec',lbl:'承諾後辞退'}]
 const KB_FOLLOW=[{id:'follow',lbl:'フォローイベント'}]
 const KB_EXIT=[{id:'fail',lbl:'不合格'},{id:'decline',lbl:'辞退'}]
 const ALL_COLS=[...KB_MAIN,...KB_FOLLOW,...KB_OFFER,...KB_EXIT]
 const KBS={};ALL_COLS.forEach(c=>KBS[c.id]=c.lbl)
 const S2KB={};ALL_COLS.forEach(c=>S2KB[c.lbl]=c.id);S2KB['インターンシップ']='intern';S2KB['インターン']='intern'
-const SCH_OPTS=['エントリー','個別面談','インターンシップ','グループワーク','RC面談①','役員面接','RC面談②','最終面接','フォローイベント','承諾待ち','内定後フォロー','内定承諾','承諾後フォロー','内定辞退','内定承諾面談','不合格','辞退','会社説明会']
+const SCH_OPTS=['エントリー','個別面談','インターンシップ','グループワーク','RC面談①','役員面接','RC面談②','最終面接','フォローイベント','承諾待ち','内定後フォロー','内定辞退','内定承諾','承諾後フォロー','承諾後辞退','内定承諾面談','不合格','辞退','会社説明会']
 
 let STUDENTS=[]
 let EVENTS=[]
@@ -1165,7 +1165,7 @@ function saveSchedule(){
   const newStageVal=mappedStage||(SCH_STAGE_MAP[title])
   if(newStageVal&&newStageVal!==s.stage&&S2KB[newStageVal]){s.stage=newStageVal}
   const EV_TITLES=['個別面談','インターンシップ','グループワーク','RC面談①','役員面接','RC面談②','最終面接','フォローイベント','会社説明会']
-  if(EV_TITLES.includes(title)||(!['エントリー','承諾待ち','内定承諾','内定辞退','内定承諾面談','辞退','不合格'].includes(title)&&title)){
+  if(EV_TITLES.includes(title)||(!['エントリー','承諾待ち','内定承諾','内定辞退','承諾後辞退','内定承諾面談','辞退','不合格'].includes(title)&&title)){
     const _sk2=a=>[...(a||[])].sort().join('|');const _staff=s.sch?.staff||[];const matchEv=(_prevEvId?EVENTS.find(ev=>ev.id===_prevEvId&&ev.date===date&&ev.time===time):null)||EVENTS.find(ev=>ev.title===title&&ev.date===date&&ev.time===time&&(ev.locDetail||'')===(locDetail||''))
     const _schNote=document.getElementById('sch-title-custom')?.value||'';
     if(matchEv){if(!matchEv.pax.find(p=>p.stuId===s.id)){matchEv.pax.push({stuId:s.id,reg:todayMD(),attended:false,notified:false,reminded:false,result:null})};if(_staff.length>0)matchEv.staff=_staff;if(s.sch&&!_keepSch)s.sch.evId=matchEv.id;matchEv.locDetail=locDetail;if(_schNote)matchEv.note=_schNote;matchEv.loc=schLocType;matchEv.date=date;matchEv.time=time;_dirtyEvents.add(matchEv.id)}
@@ -1178,7 +1178,7 @@ function clearSchedule(){pushUndo();const s=STUDENTS.find(x=>x.id===schStuId);if
 function go(scr,el){document.querySelectorAll('.ni').forEach(n=>n.classList.remove('on'));if(el)el.classList.add('on');document.querySelectorAll('.sc').forEach(s=>s.classList.remove('on'));document.getElementById('sc-'+scr).classList.add('on');document.getElementById('hdr-t').textContent={dash:'ダッシュボード',pipe:'選考ステップ',stud:'学生名簿',evnt:'イベント一覧',faze:'選考分析',anal:'媒体分析'}[scr];if(scr==='stud')renderStu();if(scr==='pipe')renderKB();if(scr==='dash')renderDash();if(scr==='anal')renderAnal();if(scr==='evnt')renderEvList();if(scr==='faze')renderFaze()}
 function getStudentNextEv(stuId){const _n=new Date();return EVENTS.filter(e=>e.pax.some(p=>p.stuId===stuId)&&new Date(e.date+'T'+(e.time||'00:00'))>=_n).sort((a,b)=>new Date(a.date+'T'+(a.time||'00:00'))-new Date(b.date+'T'+(b.time||'00:00')))[0]||null}
 function autoUpdateStage(stu){
-  const EXIT=['辞退','不合格','内定辞退'];if(EXIT.includes(stu.stage))return
+  const EXIT=['辞退','不合格','内定辞退','承諾後辞退'];if(EXIT.includes(stu.stage))return
   const nextEv=getStudentNextEv(stu.id);if(!nextEv)return
   const PIPE_STAGE_MAP={'個別面談':'個別面談','インターンシップ':'インターンシップ','グループワーク':'グループワーク','RC面談①':'RC面談①','役員面接':'役員面接','RC面談②':'RC面談②','最終面接':'最終面接','フォローイベント':'フォローイベント','会社説明会':'グループワーク'}
   const ns=PIPE_STAGE_MAP[nextEv.title]||(S2KB[nextEv.title]?KBS[S2KB[nextEv.title]]:null)
@@ -1355,7 +1355,7 @@ function genReminders(){
     })
   })
   const todayMM=String(today.getMonth()+1).padStart(2,'0'),todayDD=String(today.getDate()).padStart(2,'0')
-  STUDENTS.forEach(s=>{if(!yrMatch(s))return;if(['辞退','不合格','内定辞退'].includes(s.stage))return
+  STUDENTS.forEach(s=>{if(!yrMatch(s))return;if(['辞退','不合格','内定辞退','承諾後辞退'].includes(s.stage))return
     const _bday=s.bday?(s.bday.length===10?s.bday.slice(5).replace('-','/'):s.bday):'';if(_bday===`${todayMM}/${todayDD}`&&s.bdSent!==today.getFullYear()&&!localStorage.getItem('bdSent_'+s.id+'_'+today.getFullYear()))reminders.push({name:`${s.ln} ${s.fn}`,text:`🎂 今日は誕生日です`,when:'今日',urgent:false,stuId:s.id,media:s.media||'',sch:s.sch,action:{stuId:s.id,field:'bdSent'},_top:true,_pri:5})
     if(!s.lc)reminders.push({name:`${s.ln} ${s.fn}`,text:'連絡記録なし — 初回フォロー',when:'—',urgent:false,stuId:s.id,media:s.media||'',sch:s.sch,_pri:2})
     else{const ds=dSince(s.lc);if(s.scheduling&&ds>=1)reminders.push({name:`${s.ln} ${s.fn}`,text:`日程調整中 — ${ds}日連絡なし`,when:`${ds}日前`,urgent:ds>=1,stuId:s.id,media:s.media||'',sch:s.sch,_pri:3});else if(!s.scheduling&&ds>=7)reminders.push({name:`${s.ln} ${s.fn}`,text:`最終連絡から${ds}日経過`,when:`${ds}日前`,urgent:ds>=7,stuId:s.id,media:s.media||'',sch:s.sc,_top:true,_pri:3})}
@@ -1388,6 +1388,7 @@ function stgClass(stage){
     '辞退':'stg-exit',
     '不合格':'stg-exit',
     '内定辞退':'stg-exit',
+    '承諾後辞退':'stg-exit',
   }
   return m[stage]||'stg-entry'
 }
@@ -1404,15 +1405,15 @@ function mediaCls(media){
 }
 function renderDash(){
   const sts=STUDENTS.filter(s=>yrMatch(s))
-  const active=sts.filter(s=>!['辞退','不合格','内定辞退'].includes(s.stage))
-  const acc=sts.filter(s=>s.stage==='内定承諾'||s.stage==='承諾後フォロー').length,offer=sts.filter(s=>['承諾待ち','内定後フォロー','内定承諾','承諾後フォロー','内定辞退'].includes(s.stage)).length
+  const active=sts.filter(s=>!['辞退','不合格','内定辞退','承諾後辞退'].includes(s.stage))
+  const acc=sts.filter(s=>s.stage==='内定承諾'||s.stage==='承諾後フォロー').length,offer=sts.filter(s=>['承諾待ち','内定後フォロー','内定承諾','承諾後フォロー','内定辞退','承諾後辞退'].includes(s.stage)).length
     const yr1=selYears.size===1?[...selYears][0]:null
   const GOAL_ENTRY=yr1===2028?670:null
   const GOAL_ACC=yr1===2028?10:20
-  const offerStages=['内定後フォロー','承諾待ち','内定承諾','承諾後フォロー','内定辞退']
+  const offerStages=['内定後フォロー','承諾待ち','内定承諾','承諾後フォロー','内定辞退','承諾後辞退']
   const offerSts=sts.filter(s=>offerStages.includes(s.stage))
   const accSts=sts.filter(s=>s.stage==='内定承諾'||s.stage==='承諾後フォロー')
-  const decSts=sts.filter(s=>s.stage==='内定辞退')
+  const decSts=sts.filter(s=>s.stage==='内定辞退'||s.stage==='承諾後辞退')
   const waitSts=sts.filter(s=>s.stage==='承諾待ち'||s.stage==='内定後フォロー')
   const JOB_TAGS=['営業','プランナー','設計','工務','経戦']
   const jobBD=(grp)=>{const groups={};grp.forEach(s=>{const key=(s.jobTags||[]).slice().sort().join('/')||'未設定';if(!groups[key])groups[key]=[];groups[key].push(s)});const c=Object.entries(groups).map(([k,ss],gi)=>{const n=ss.length;const uid='jbd'+Date.now()+gi;const stuList=ss.map(s=>(s.ln||'')+(s.fn||'')+'('+s.yr+'卒)').join('、');return'<span style="display:inline-flex;align-items:center;gap:2px;font-size:9px;color:#888;background:#f5f5f5;padding:1px 4px;border-radius:3px;position:relative">'+k+':'+n+'<button onclick="(function(d){d.style.display=d.style.display===\'block\'?\'none\':\'block\'})(this.nextSibling)" style="border:none;background:none;cursor:pointer;color:#bbb;font-size:10px;padding:0 1px">&#9432;</button><div style="display:none;position:absolute;bottom:110%;left:0;background:white;border:1px solid #ddd;padding:4px 8px;border-radius:4px;z-index:999;font-size:10px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.15)">'+stuList+'</div></span>'});return c.length?'<div style="margin-top:2px;display:flex;flex-wrap:wrap;gap:3px">'+c.join('')+'</div>':''}
@@ -1464,7 +1465,7 @@ function renderDash(){
   
 }
 
-const ALL_STAGES=['エントリー','個別面談','インターンシップ','グループワーク','RC面談①','役員面接','RC面談②','最終面接','フォローイベント','承諾待ち','内定承諾','内定辞退','不合格','辞退']
+const ALL_STAGES=['エントリー','個別面談','インターンシップ','グループワーク','RC面談①','役員面接','RC面談②','最終面接','フォローイベント','承諾待ち','内定後フォロー','内定辞退','内定承諾','承諾後フォロー','承諾後辞退','不合格','辞退']
 function toggleStageMenu(e){e.stopPropagation();const m=document.getElementById('stage-filter-menu');if(!m)return;const isOpen=m.style.display==='block';if(isOpen){m.style.display='none';return}renderStageChips();m.style.display='block'}
 function renderStageChips(){const c=document.getElementById('stage-chips');if(!c)return;c.innerHTML=ALL_STAGES.map(st=>`<span onclick="toggleStage('${st}')" style="cursor:pointer;padding:3px 8px;border-radius:12px;font-size:11px;border:1px solid ${sstage.has(st)?'#4a90d9':'#ddd'};background:${sstage.has(st)?'#e8f0fb':'#f9f9f9'};color:${sstage.has(st)?'#2563ab':'#555'}">${st}</span>`).join('')}
 function toggleStage(st){if(sstage.has(st)){sstage.delete(st)}else{sstage.add(st)};updateStageBtnLabel();renderStageChips();renderStu()}
@@ -1656,7 +1657,7 @@ function renderKB(){
         pushUndo()
         stu.stage=ns
         const PIPE_EV=['個別面談','インターンシップ','インターン','グループワーク','RC面談①','役員面接','RC面談②','最終面接','フォローイベント']
-        const EXIT_STAGES=['辞退','不合格','内定辞退','承諾待ち']
+        const EXIT_STAGES=['辞退','不合格','内定辞退','承諾後辞退','承諾待ち']
         if(EXIT_STAGES.includes(ns)){stu.sch=null;stu.scheduling=false}
         if(PIPE_EV.includes(ns)){stu.scheduling=true;stu.sch=null}
         stu._updatedAt=Date.now();_saveSingleStudent(stu.id);scheduleSave()
@@ -1689,7 +1690,7 @@ function togglePaxStatus(evId,pi,field,val,e){
   if(field==='result'||field==='attended'){ev.pax[pi][field]=ev.pax[pi][field]===val?null:val}else{ev.pax[pi][field]=!ev.pax[pi][field]}
   if(field==='attended'&&ev.pax[pi].attended==='no'){
     const stu=STUDENTS.find(s=>s.id===ev.pax[pi].stuId)
-    if(stu&&!['辞退','不合格','内定辞退'].includes(stu.stage)){
+    if(stu&&!['辞退','不合格','内定辞退','承諾後辞退'].includes(stu.stage)){
       stu.stage='辞退';stu.hist.forEach(h=>delete h.cur);stu.hist.push({d:todayMD(),s:'辞退',cur:true});stu.sch=null;stu.scheduling=false
       toast(`${stu.ln} ${stu.fn} → 辞退`)
       stu._updatedAt=Date.now();_saveSingleStudent(stu.id)
@@ -1697,7 +1698,7 @@ function togglePaxStatus(evId,pi,field,val,e){
   }
   if(field==='result'&&ev.pax[pi].result==='fail'){
     const stu=STUDENTS.find(s=>s.id===ev.pax[pi].stuId)
-    if(stu&&!['辞退','不合格','内定辞退'].includes(stu.stage)){
+    if(stu&&!['辞退','不合格','内定辞退','承諾後辞退'].includes(stu.stage)){
       stu.stage='不合格';stu.hist.forEach(h=>delete h.cur);stu.hist.push({d:todayMD(),s:'不合格',cur:true});stu.sch=null;stu.scheduling=false
       toast(`${stu.ln} ${stu.fn} → 不合格`)
       stu._updatedAt=Date.now();_saveSingleStudent(stu.id)
@@ -2139,7 +2140,7 @@ function renderFaze(){
   const allSts=STUDENTS.filter(s=>yrMatch(s))
   const PIPE=['エントリー','個別面談','インターンシップ','グループワーク','RC面談①','役員面接','RC面談②','最終面接','内定出し','内定承諾']
   const PIPE_HIST={'内定出し':'承諾待ち','内定承諾':'内定承諾'} // map display label -> hist stage
-  const OFFER=['承諾待ち','内定後フォロー','内定承諾','承諾後フォロー','内定辞退']
+  const OFFER=['承諾待ち','内定後フォロー','内定承諾','承諾後フォロー','内定辞退','承諾後辞退']
   const DROP=['辞退','不合格']
   const rateColor=v=>v>=70?'#27500a':v>=40?'#b76e00':'#a32d2d'
   const rateBg=v=>v>=70?'#c0dd97':v>=40?'#fdd9a0':'#f7c1c1'
@@ -2162,7 +2163,7 @@ function renderFaze(){
         return{phase,reserved:null,participated:targetSts.length,notDone:null,rate:null,reserveRate:null,targetCount:null,passRate:null}
       }
       if(phase==='内定出し'){
-        const n=targetSts.filter(s=>['承諾待ち','内定後フォロー','内定承諾','承諾後フォロー','内定辞退'].includes(s.stage)||s.hist.some(h=>h.s==='承諾待ち'||h.s==='内定後フォロー')).length
+        const n=targetSts.filter(s=>['承諾待ち','内定後フォロー','内定承諾','承諾後フォロー','内定辞退','承諾後辞退'].includes(s.stage)||s.hist.some(h=>h.s==='承諾待ち'||h.s==='内定後フォロー')).length
         offerCount=n
         const participateRate=prevAttended>0?Math.round(n/prevAttended*100):null
         const prevCount=prevAttended
@@ -2357,7 +2358,7 @@ function exportAnalExcel(){
     if(!mediaMap[m])mediaMap[m]={e:0,offer:0,accepted:0,intern:0}
     mediaMap[m].e++
     if(internIds.has(s.id))mediaMap[m].intern++
-    if(['承諾待ち','内定後フォロー','内定承諾','承諾後フォロー','内定辞退'].includes(s.stage))mediaMap[m].offer++
+    if(['承諾待ち','内定後フォロー','内定承諾','承諾後フォロー','内定辞退','承諾後辞退'].includes(s.stage))mediaMap[m].offer++
     if(s.stage==='内定承諾'||s.stage==='承諾後フォロー')mediaMap[m].accepted++
   })
   let gt=0,te=0,ti=0,to=0,ta=0
@@ -2388,7 +2389,7 @@ function renderAnal(){
     const m=s.media||'不明'
     if(!mediaMap[m])mediaMap[m]={e:0,offer:0,accepted:0,intern:0}
     mediaMap[m].e++
-    if(['承諾待ち','内定後フォロー','内定承諾','承諾後フォロー','内定辞退'].includes(s.stage))mediaMap[m].offer++
+    if(['承諾待ち','内定後フォロー','内定承諾','承諾後フォロー','内定辞退','承諾後辞退'].includes(s.stage))mediaMap[m].offer++
     if(s.stage==='内定承諾'||s.stage==='承諾後フォロー')mediaMap[m].accepted++
     if(internIds.has(s.id))mediaMap[m].intern++
   })
@@ -2532,7 +2533,7 @@ async function impParseSheet(file){
     }
   })
   // ステージ名正規化（表記ゆれ対応）
-  const VALID_STAGES=['エントリー','個別面談','インターンシップ','グループワーク','RC面談①','役員面接','RC面談②','最終面接','フォローイベント','承諾待ち','内定承諾','内定辞退','不合格','辞退']
+  const VALID_STAGES=['エントリー','個別面談','インターンシップ','グループワーク','RC面談①','役員面接','RC面談②','最終面接','フォローイベント','承諾待ち','内定後フォロー','内定辞退','内定承諾','承諾後フォロー','承諾後辞退','不合格','辞退']
   const STAGE_ALIAS={'インターン':'インターンシップ','intern':'インターンシップ','GW':'グループワーク','gw':'グループワーク','rc1':'RC面談①','rc2':'RC面談②','最終':'最終面接','内定':'内定承諾','承諾':'内定承諾','辞':'辞退','落':'不合格'}
   function normStage(raw){
     if(!raw)return'エントリー'
@@ -2702,7 +2703,7 @@ function impParseSpona(text){
   }
   const idx={}
   Object.entries(MAP).forEach(([k,aliases])=>{for(const a of aliases){const i=headers.indexOf(a);if(i>=0){idx[k]=i;break}}})
-  const VALID_STAGES=['エントリー','個別面談','インターンシップ','グループワーク','RC面談①','役員面接','RC面談②','最終面接','フォローイベント','承諾待ち','内定承諾','内定辞退','不合格','辞退']
+  const VALID_STAGES=['エントリー','個別面談','インターンシップ','グループワーク','RC面談①','役員面接','RC面談②','最終面接','フォローイベント','承諾待ち','内定後フォロー','内定辞退','内定承諾','承諾後フォロー','承諾後辞退','不合格','辞退']
   const STAGE_ALIAS={'インターン':'インターンシップ','intern':'インターンシップ','GW':'グループワーク','gw':'グループワーク','rc1':'RC面談①','rc2':'RC面談②','最終':'最終面接','内定':'内定承諾','承諾':'内定承諾','辞':'辞退','落':'不合格'}
   function normSt(raw){if(!raw)return'エントリー';const s=String(raw).trim();if(VALID_STAGES.includes(s))return s;if(STAGE_ALIAS[s])return STAGE_ALIAS[s];const found=VALID_STAGES.find(v=>s.includes(v)||v.includes(s));return found||'エントリー'}
   return lines.slice(1).map(line=>{
