@@ -634,7 +634,7 @@ async function _authSubmit(){
       syncPipelineEvents();buildYrDD();buildMediaDDs();buildStaffDD()
       STUDENTS.forEach(stu=>{const _sn=getStudentNextEv(stu.id);if(_sn&&stu.sch?.date&&new Date(_sn.date+'T'+(_sn.time||'00:00'))<new Date(stu.sch.date+'T'+(stu.sch.time||'00:00'))){stu.sch={title:_sn.title,date:_sn.date,time:_sn.time,loc:_sn.loc||(stu.sch?.loc||''),locDetail:_sn.locDetail||'',evId:_sn.id,staff:stu.sch.staff||[],note:stu.sch.note||''};_dirtyStu.add(stu.id)}});
       // paxにいるのにschがnullの学生を自動補完
-      const _today=localDateStr();EVENTS.filter(ev=>ev.date>=_today).forEach(ev=>{ev.pax.forEach(px=>{const _stu=STUDENTS.find(x=>x.id===px.stuId);if(!_stu||_stu.sch)return;_stu.sch={title:ev.title,date:ev.date,time:ev.time||'',loc:ev.loc||'',locDetail:ev.locDetail||'',evId:ev.id,staff:ev.staff||[],note:ev.note||''};_stu.scheduling=false;_dirtyStu.add(_stu.id)})});
+      const _today=localDateStr();EVENTS.filter(ev=>ev.date>=_today).forEach(ev=>{ev.pax.forEach(px=>{const _stu=STUDENTS.find(x=>x.id===px.stuId);if(!_stu||_stu.sch||_stu.scheduling)return;_stu.sch={title:ev.title,date:ev.date,time:ev.time||'',loc:ev.loc||'',locDetail:ev.locDetail||'',evId:ev.id,staff:ev.staff||[],note:ev.note||''};_stu.scheduling=false;_dirtyStu.add(_stu.id)})});
       // sch.titleをEVENTSの最新タイトルで同期（sch.titleが既にイベントのパーツなら更新しない）
       STUDENTS.forEach(stu=>{if(!stu.sch?.evId)return;const _ev=EVENTS.find(e=>e.id===stu.sch.evId);if(!_ev||_ev.title===stu.sch.title||_ev.title.split('・').includes(stu.sch.title))return;stu.sch.title=_ev.title;_dirtyStu.add(stu.id)});
       if(_dirtyStu.size>0)scheduleSave()
@@ -1585,8 +1585,7 @@ function renderKB(){
     lbl.className=`kb-sec-lbl ${sec.cls}`
     lbl.style.gridColumn=`span ${sec.cols.length}`
     const secTotal=sec.cols.reduce((n,c)=>n+(kbData[c.id]||[]).length,0)
-    const secSched=sec.cols.reduce((n,c)=>n+(kbData[c.id]||[]).filter(s=>s.scheduling).length,0)
-    lbl.innerHTML=`${sec.lbl}&nbsp;&nbsp;${secTotal}名${secSched>0?`<span style="margin-left:6px;font-size:10px;background:#e67e22;color:#fff;padding:1px 6px;border-radius:10px;font-weight:600;vertical-align:middle">調整中${secSched}</span>`:''}`
+    lbl.textContent=`${sec.lbl}  ${secTotal}名`
     secRow.appendChild(lbl)
   })
 
@@ -1598,8 +1597,7 @@ function renderKB(){
       const cards=kbData[col.id]||[]
       const hdrEl=document.createElement('div')
       hdrEl.className='kb-hdr'+(sec.cls==='offer'?' offer-hdr':sec.cls==='follow'?' follow-hdr':sec.cls==='exit'?' exit-hdr':'')
-      const colSched=cards.filter(s=>s.scheduling).length
-      hdrEl.innerHTML=`<span style="overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1">${col.lbl}</span>${colSched>0?`<span style="flex-shrink:0;font-size:9px;background:#e67e22;color:#fff;padding:0 4px;border-radius:8px;margin-right:2px;font-weight:600">調${colSched}</span>`:''}<span class="kb-cnt" style="flex-shrink:0">${cards.length}</span>`
+      hdrEl.innerHTML=`<span style="overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1">${col.lbl}</span><span class="kb-cnt" style="flex-shrink:0">${cards.length}</span>`
       hdrRow.appendChild(hdrEl)
     })
   })
