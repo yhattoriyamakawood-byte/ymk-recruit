@@ -1585,7 +1585,8 @@ function renderKB(){
     lbl.className=`kb-sec-lbl ${sec.cls}`
     lbl.style.gridColumn=`span ${sec.cols.length}`
     const secTotal=sec.cols.reduce((n,c)=>n+(kbData[c.id]||[]).length,0)
-    lbl.textContent=`${sec.lbl}  ${secTotal}名`
+    const secSched=sec.cols.reduce((n,c)=>n+(kbData[c.id]||[]).filter(s=>s.scheduling).length,0)
+    lbl.innerHTML=`${sec.lbl}&nbsp;&nbsp;${secTotal}名${secSched>0?`<span style="margin-left:6px;font-size:10px;background:#e67e22;color:#fff;padding:1px 6px;border-radius:10px;font-weight:600;vertical-align:middle">調整中${secSched}</span>`:''}`
     secRow.appendChild(lbl)
   })
 
@@ -1597,7 +1598,8 @@ function renderKB(){
       const cards=kbData[col.id]||[]
       const hdrEl=document.createElement('div')
       hdrEl.className='kb-hdr'+(sec.cls==='offer'?' offer-hdr':sec.cls==='follow'?' follow-hdr':sec.cls==='exit'?' exit-hdr':'')
-      hdrEl.innerHTML=`<span style="overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1">${col.lbl}</span><span class="kb-cnt" style="flex-shrink:0">${cards.length}</span>`
+      const colSched=cards.filter(s=>s.scheduling).length
+      hdrEl.innerHTML=`<span style="overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1">${col.lbl}</span>${colSched>0?`<span style="flex-shrink:0;font-size:9px;background:#e67e22;color:#fff;padding:0 4px;border-radius:8px;margin-right:2px;font-weight:600">調${colSched}</span>`:''}<span class="kb-cnt" style="flex-shrink:0">${cards.length}</span>`
       hdrRow.appendChild(hdrEl)
     })
   })
