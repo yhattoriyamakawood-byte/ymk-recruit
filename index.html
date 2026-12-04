@@ -1186,7 +1186,7 @@ function autoUpdateStage(stu){
   const ns=PIPE_STAGE_MAP[nextEv.title]||(S2KB[nextEv.title]?KBS[S2KB[nextEv.title]]:null)
   if(ns&&ns!==stu.stage)stu.stage=ns
   const _nextDt=new Date(nextEv.date+'T'+(nextEv.time||'00:00'))
-  if(!stu.sch?.date||_nextDt<new Date(stu.sch.date+'T'+(stu.sch.time||'00:00'))){stu.sch={title:nextEv.title,date:nextEv.date,time:nextEv.time,loc:nextEv.loc||'WEB',locDetail:nextEv.locDetail||'',evId:nextEv.id,staff:nextEv.staff||[],note:stu.sch?.note||''};stu.scheduling=false}
+  if(!stu.scheduling&&(!stu.sch?.date||_nextDt<new Date(stu.sch.date+'T'+(stu.sch.time||'00:00')))){stu.sch={title:nextEv.title,date:nextEv.date,time:nextEv.time,loc:nextEv.loc||'WEB',locDetail:nextEv.locDetail||'',evId:nextEv.id,staff:nextEv.staff||[],note:stu.sch?.note||''};stu.scheduling=false}
 }
 let _histAddMode=false
 function openHistAddModal(stuId,e){
