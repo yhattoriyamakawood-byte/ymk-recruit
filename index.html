@@ -2403,7 +2403,7 @@ function renderAnal(){
   const fmt=n=>n.toLocaleString('ja-JP')+'円'
   let grandTotal=0
   const mediaRows=MEDIAS.map((media,mi)=>{
-    const d=mediaMap[media]||{e:0,offer:0,accepted:0,intern:0}
+    const d=mediaMap[media]||{e:0,offer:0,accepted:0,intern:0,offerNames:[],acceptedNames:[]}
     const costs=yrCosts[media]||[]
     const total=costs.reduce((s,c)=>s+calcCostAmount(c,d),0)
     grandTotal+=total
