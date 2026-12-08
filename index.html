@@ -2148,7 +2148,7 @@ function exportFazeExcel(){
 
 function renderFaze(){
   const allSts=STUDENTS.filter(s=>yrMatch(s))
-  const PIPE=['エントリー','個別面談','インターンシップ','グループワーク','RC面談①','役員面接','RC面談②','最終面接','内定出し','内定承諾']
+  const PIPE=['エントリー','個別面談','インターンシップ','グループワーク','RC面談①','役員面接','RC面談②','最終面接','内定出し','内定承諾','承諾後辞退']
   const PIPE_HIST={'内定出し':'承諾待ち','内定承諾':'内定承諾'} // map display label -> hist stage
   const OFFER=['承諾待ち','内定後フォロー','内定承諾','承諾後フォロー','内定辞退','承諾後辞退']
   const DROP=['辞退','不合格']
@@ -2186,6 +2186,13 @@ function renderFaze(){
         const participateRate=passRate
         const prevCount=offerCount
         return{phase,reserved:null,participated:n,notDone:null,rate:null,participateRate,prevPhaseName:'内定出し',prevCount,reserveRate:null,targetCount:null,passRate}
+      }
+      if(phase==='承諾後辞退'){
+        const n=targetSts.filter(s=>s.stage==='承諾後辞退').length
+        // 承諾後辞退の分母 = 内定承諾（現在承諾中）＋承諾後辞退（辞退済み）
+        const everAccepted=targetSts.filter(s=>['内定承諾','承諾後フォロー','承諾後辞退'].includes(s.stage)).length
+        const passRate=everAccepted>0?Math.round(n/everAccepted*100):null
+        return{phase,reserved:null,participated:n,notDone:null,rate:null,participateRate:passRate,prevPhaseName:'内定承諾',prevCount:everAccepted,reserveRate:null,targetCount:null,passRate:null}
       }
       // イベントpaxベース
       const evList=EVENTS.filter(ev=>ev.title===phase)
@@ -2260,6 +2267,7 @@ function renderFaze(){
     function inPeriod(date){if(!date)return false;if(fromD&&date<fromD)return false;if(toD&&date>toD)return false;return true}
     const rows=PIPE.map(phase=>{
       if(phase==='エントリー'){const cnt=sts.filter(s=>inPeriod(s.entryDate)).length;return{phase,reserved:cnt,participated:cnt,notDone:0,rate:null,adjustedRate:null}}
+      if(phase==='承諾後辞退'){const cnt=sts.filter(s=>s.stage==='承諾後辞退'&&s.hist.some(h=>h.s==='承諾後辞退'&&inPeriod(h.d))).length;return{phase,reserved:cnt,participated:cnt,notDone:0,rate:null,adjustedRate:null}}
       const evTitle=PIPE_HIST[phase]||phase
       const evList=EVENTS.filter(ev=>ev.title===evTitle&&inPeriod(ev.date))
       const reservedIds=new Set(),attendedIds=new Set(),pendingIds=new Set()
