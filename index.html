@@ -2481,8 +2481,9 @@ function renderAnal(){
       const miscArr=MISC_COSTS[analYr]||[]
       const miscTotal=miscArr.reduce((s,x)=>s+(Number(x.amount)||0),0)
       const miscRows=miscArr.map((item,idx)=>`
-        <div style="margin-top:8px;padding:8px 10px;background:var(--bg);border:1px solid var(--bd);border-radius:6px">
+        <div draggable="true" data-misc-idx="${idx}" ondragstart="_miscDragStart(event,${idx})" ondragover="_miscDragOver(event)" ondrop="_miscDrop(event,${idx},${analYr})" ondragend="_miscDragEnd(event)" style="margin-top:8px;padding:8px 10px;background:var(--bg);border:1px solid var(--bd);border-radius:6px;cursor:default">
           <div style="display:flex;align-items:flex-start;gap:6px">
+            <i class="ti ti-grip-vertical" style="color:#ccc;font-size:16px;cursor:grab;flex-shrink:0;line-height:28px"></i>
             <input value="${(item.desc||'').replace(/"/g,'&quot;')}" placeholder="用途（例：交通費、備品など）" onchange="updateMiscCost(${analYr},${idx},'desc',this.value)" style="width:160px;flex-shrink:0;height:28px;padding:0 8px;font-size:12px;border:1px solid var(--bd);border-radius:5px;background:var(--bg2)">
             <textarea placeholder="用途の詳細（内訳・理由など）" onblur="updateMiscCost(${analYr},${idx},'memo',this.value)" style="flex:1;min-height:28px;padding:4px 8px;font-size:11px;border:1px solid var(--bd);border-radius:5px;background:var(--bg2);resize:vertical;box-sizing:border-box;line-height:1.5;color:var(--tx)">${(item.memo||'').replace(/</g,'&lt;')}</textarea>
             <input value="${item.amount||''}" placeholder="金額" type="number" onchange="updateMiscCost(${analYr},${idx},'amount',this.value)" style="width:100px;flex-shrink:0;height:28px;padding:0 8px;font-size:12px;border:1px solid var(--bd);border-radius:5px;background:var(--bg2);text-align:right">
@@ -2492,15 +2493,20 @@ function renderAnal(){
         </div>`).join('')
       return `<div style="margin-top:24px;padding:16px;background:var(--bg2);border:1px solid var(--bd);border-radius:8px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-          <span style="font-size:12px;font-weight:700;color:#555">雑費（${analYr}年卒）</span>
+          <span style="font-size:12px;font-weight:700;color:#555">その他費用（${analYr}年卒）</span>
           ${miscTotal>0?`<span style="font-size:13px;font-weight:600;color:#333">合計 ${miscTotal.toLocaleString('ja-JP')}円</span>`:''}
         </div>
         ${miscRows}
-        <button onclick="addMiscCost(${analYr})" style="margin-top:8px;height:28px;padding:0 12px;font-size:12px;border:1px dashed var(--bd);border-radius:5px;background:none;color:#999;cursor:pointer" onmouseover="this.style.color='#333';this.style.borderColor='#333'" onmouseout="this.style.color='#999';this.style.borderColor='var(--bd)'">＋ 雑費を追加</button>
+        <button onclick="addMiscCost(${analYr})" style="margin-top:8px;height:28px;padding:0 12px;font-size:12px;border:1px dashed var(--bd);border-radius:5px;background:none;color:#999;cursor:pointer" onmouseover="this.style.color='#333';this.style.borderColor='#333'" onmouseout="this.style.color='#999';this.style.borderColor='var(--bd)'">＋ その他費用を追加</button>
       </div>`
     })()}`
 }
 function _miscArr(yr){if(!yr)return null;if(!MISC_COSTS[yr])MISC_COSTS[yr]=[];return MISC_COSTS[yr]}
+let _miscDragIdx=null
+function _miscDragStart(e,idx){_miscDragIdx=idx;e.dataTransfer.effectAllowed='move';e.currentTarget.style.opacity='0.4'}
+function _miscDragOver(e){e.preventDefault();e.dataTransfer.dropEffect='move'}
+function _miscDrop(e,toIdx,yr){e.preventDefault();if(_miscDragIdx===null||_miscDragIdx===toIdx)return;const arr=_miscArr(yr);const [item]=arr.splice(_miscDragIdx,1);arr.splice(toIdx,0,item);scheduleSave();renderAnal()}
+function _miscDragEnd(e){_miscDragIdx=null;e.currentTarget.style.opacity=''}
 let _miscSaveTimer=null
 function _saveMiscOnly(){clearTimeout(_miscSaveTimer);_miscSaveTimer=setTimeout(()=>{if(typeof _sbSet==='function'&&_sbAuthed)_sbSet('misc_costs',MISC_COSTS).catch(e=>console.error(e))},1200)}
 function addMiscCost(yr){const arr=_miscArr(yr);if(!arr)return;arr.push({desc:'',amount:0});scheduleSave();renderAnal()}
