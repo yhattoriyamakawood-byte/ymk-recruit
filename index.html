@@ -608,6 +608,7 @@ async function loadAllFromSupabase(){
   if(staff&&staff.length){STAFF.length=0;staff.forEach(s=>STAFF.push(s))}
   if(company_staff&&company_staff.length){COMPANY_STAFF.length=0;company_staff.forEach(s=>COMPANY_STAFF.push(s))}
   if(gcal_accounts&&gcal_accounts.length){GCAL_ACCOUNTS.length=0;gcal_accounts.forEach(a=>GCAL_ACCOUNTS.push(a))}
+  _migrateStaffNames()
 
   refreshAll()}
 
@@ -738,7 +739,14 @@ resetTagGroups()
 let YEARS=[2025,2026,2027,2028],selYears=new Set([2026]),sqry='',smedia='',sstage=new Set(),syr=null,shideExit=true,selId=null,selEvId=null,curFazeTab='phase',curPer='今月',fazeDateFrom='',fazeDateTo='',fazeDateFrom2='',fazeDateTo2=''
 let MEDIAS=[]
 window._evPastExp=false
-let COMPANY_STAFF=['山田貴','今井','武藤','服部','甲斐']
+let COMPANY_STAFF=['貴臣さん','今井さん','武藤','服部','甲斐']
+const _STAFF_RENAME={'山田貴':'貴臣さん','貴臣':'貴臣さん','今井':'今井さん'}
+function _migrateStaffNames(){
+  const rn=a=>Array.isArray(a)?a.map(n=>_STAFF_RENAME[n]||n).filter((n,i,x)=>x.indexOf(n)===i):a
+  for(let i=0;i<COMPANY_STAFF.length;i++)COMPANY_STAFF[i]=_STAFF_RENAME[COMPANY_STAFF[i]]||COMPANY_STAFF[i]
+  EVENTS.forEach(e=>{if(e.staff)e.staff=rn(e.staff)})
+  STUDENTS.forEach(s=>{if(s.sch&&s.sch.staff)s.sch.staff=rn(s.sch.staff);(s.hist||[]).forEach(h=>{if(h.staff)h.staff=rn(h.staff)})})
+}
 let STAFF=[]
 let MEDIA_COSTS={}
 let MISC_COSTS={} // {year: [{desc:'説明', amount:0}]}
