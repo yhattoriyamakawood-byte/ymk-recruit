@@ -2406,6 +2406,8 @@ function renderAnal(){
   const yrLabel=selYears.size===0?'全年度':[...selYears].sort().map(y=>y+'年卒').join('・')
   const fmt=n=>n.toLocaleString('ja-JP')+'円'
   let grandTotal=0
+  // 雑費も総費用に加算
+  if(analYr)(MISC_COSTS[analYr]||[]).forEach(x=>grandTotal+=Number(x.amount)||0)
   const mediaRows=MEDIAS.map((media,mi)=>{
     const d=mediaMap[media]||{e:0,offer:0,accepted:0,intern:0,offerNames:[],acceptedNames:[]}
     const costs=yrCosts[media]||[]
@@ -2480,13 +2482,13 @@ function renderAnal(){
       const miscTotal=miscArr.reduce((s,x)=>s+(Number(x.amount)||0),0)
       const miscRows=miscArr.map((item,idx)=>`
         <div style="margin-top:8px;padding:8px 10px;background:var(--bg);border:1px solid var(--bd);border-radius:6px">
-          <div style="display:flex;align-items:center;gap:6px">
-            <input value="${(item.desc||'').replace(/"/g,'&quot;')}" placeholder="用途（例：交通費、備品など）" oninput="updateMiscCost(${analYr},${idx},'desc',this.value)" style="flex:1;height:28px;padding:0 8px;font-size:12px;border:1px solid var(--bd);border-radius:5px;background:var(--bg2)">
-            <input value="${item.amount||''}" placeholder="金額" type="number" oninput="updateMiscCost(${analYr},${idx},'amount',this.value)" style="width:110px;height:28px;padding:0 8px;font-size:12px;border:1px solid var(--bd);border-radius:5px;background:var(--bg2);text-align:right">
-            <span style="font-size:12px;color:#666;white-space:nowrap">円</span>
-            <button onclick="removeMiscCost(${analYr},${idx})" style="border:none;background:none;cursor:pointer;color:#bbb;font-size:16px;padding:2px 4px;line-height:1;flex-shrink:0" onmouseover="this.style.color='#e74c3c'" onmouseout="this.style.color='#bbb'">×</button>
+          <div style="display:flex;align-items:flex-start;gap:6px">
+            <input value="${(item.desc||'').replace(/"/g,'&quot;')}" placeholder="用途（例：交通費、備品など）" onchange="updateMiscCost(${analYr},${idx},'desc',this.value)" style="width:160px;flex-shrink:0;height:28px;padding:0 8px;font-size:12px;border:1px solid var(--bd);border-radius:5px;background:var(--bg2)">
+            <textarea placeholder="用途の詳細（内訳・理由など）" onblur="updateMiscCost(${analYr},${idx},'memo',this.value)" style="flex:1;min-height:28px;padding:4px 8px;font-size:11px;border:1px solid var(--bd);border-radius:5px;background:var(--bg2);resize:vertical;box-sizing:border-box;line-height:1.5;color:var(--tx)">${(item.memo||'').replace(/</g,'&lt;')}</textarea>
+            <input value="${item.amount||''}" placeholder="金額" type="number" onchange="updateMiscCost(${analYr},${idx},'amount',this.value)" style="width:100px;flex-shrink:0;height:28px;padding:0 8px;font-size:12px;border:1px solid var(--bd);border-radius:5px;background:var(--bg2);text-align:right">
+            <span style="font-size:12px;color:#666;white-space:nowrap;line-height:28px">円</span>
+            <button onclick="removeMiscCost(${analYr},${idx})" style="border:none;background:none;cursor:pointer;color:#bbb;font-size:16px;padding:2px 4px;line-height:28px;flex-shrink:0" onmouseover="this.style.color='#e74c3c'" onmouseout="this.style.color='#bbb'">×</button>
           </div>
-          <textarea placeholder="用途の詳細（内訳・理由など）" oninput="updateMiscCost(${analYr},${idx},'memo',this.value)" style="margin-top:5px;width:100%;min-height:48px;padding:5px 8px;font-size:11px;border:1px solid var(--bd);border-radius:5px;background:var(--bg2);resize:vertical;box-sizing:border-box;line-height:1.5;color:var(--tx)">${(item.memo||'').replace(/</g,'&lt;')}</textarea>
         </div>`).join('')
       return `<div style="margin-top:24px;padding:16px;background:var(--bg2);border:1px solid var(--bd);border-radius:8px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
