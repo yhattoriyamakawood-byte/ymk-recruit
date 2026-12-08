@@ -735,7 +735,7 @@ function resetTagGroups(jobSel){
 }
 resetTagGroups()
 
-let YEARS=[2025,2026,2027,2028],selYears=new Set([2026]),sqry='',smedia='',sstage=new Set(),syr=null,shideExit=true,selId=null,selEvId=null,curFazeTab='phase',curPer='今月',fazeDateFrom='',fazeDateTo=''
+let YEARS=[2025,2026,2027,2028],selYears=new Set([2026]),sqry='',smedia='',sstage=new Set(),syr=null,shideExit=true,selId=null,selEvId=null,curFazeTab='phase',curPer='今月',fazeDateFrom='',fazeDateTo='',fazeDateFrom2='',fazeDateTo2=''
 let MEDIAS=[]
 window._evPastExp=false
 let COMPANY_STAFF=['山田貴','今井','武藤','服部','甲斐']
@@ -2263,49 +2263,79 @@ function renderFaze(){
     }
     document.getElementById('faze-content').innerHTML=html
   }else{
-    // 期間別集計
-    const fromD=fazeDateFrom,toD=fazeDateTo
-    function inPeriod(date){if(!date)return false;if(fromD&&date<fromD)return false;if(toD&&date>toD)return false;return true}
-    const rows=PIPE.map(phase=>{
-      if(phase==='エントリー'){const cnt=sts.filter(s=>inPeriod(s.entryDate)).length;return{phase,reserved:cnt,participated:cnt,notDone:0,rate:null,adjustedRate:null}}
-      if(phase==='承諾後辞退'){const cnt=sts.filter(s=>s.stage==='承諾後辞退'&&s.hist.some(h=>h.s==='承諾後辞退'&&inPeriod(h.d))).length;return{phase,reserved:cnt,participated:cnt,notDone:0,rate:null,adjustedRate:null}}
-      const evTitle=PIPE_HIST[phase]||phase
-      const evList=EVENTS.filter(ev=>ev.title===evTitle&&inPeriod(ev.date))
-      const reservedIds=new Set(),attendedIds=new Set(),pendingIds=new Set()
-      evList.forEach(ev=>{
-        ev.pax.forEach(p=>{
-          if(!sts.find(s=>s.id===p.stuId))return
-          reservedIds.add(p.stuId)
-          if(p.attended==='yes')attendedIds.add(p.stuId)
-          else if(p.attended!=='no')pendingIds.add(p.stuId)
+    // 期間別集計（２期比較）
+    const fromD1=fazeDateFrom,toD1=fazeDateTo
+    const fromD2=fazeDateFrom2,toD2=fazeDateTo2
+    function inPd1(date){if(!date)return false;if(fromD1&&date<fromD1)return false;if(toD1&&date>toD1)return false;return true}
+    function inPd2(date){if(!date)return false;if(fromD2&&date<fromD2)return false;if(toD2&&date>toD2)return false;return true}
+    function calcPdRows(inPeriod){
+      return PIPE.map(phase=>{
+        if(phase==='エントリー'){const cnt=sts.filter(s=>inPeriod(s.entryDate)).length;return{phase,reserved:cnt,participated:cnt,notDone:0,rate:null,adjustedRate:null}}
+        if(phase==='承諾後辞退'){const cnt=sts.filter(s=>s.stage==='承諾後辞退'&&s.hist.some(h=>h.s==='承諾後辞退'&&inPeriod(h.d))).length;return{phase,reserved:cnt,participated:cnt,notDone:0,rate:null,adjustedRate:null}}
+        const evTitle=PIPE_HIST[phase]||phase
+        const evList=EVENTS.filter(ev=>ev.title===evTitle&&inPeriod(ev.date))
+        const reservedIds=new Set(),attendedIds=new Set(),pendingIds=new Set()
+        evList.forEach(ev=>{
+          ev.pax.forEach(p=>{
+            if(!sts.find(s=>s.id===p.stuId))return
+            reservedIds.add(p.stuId)
+            if(p.attended==='yes')attendedIds.add(p.stuId)
+            else if(p.attended!=='no')pendingIds.add(p.stuId)
+          })
         })
+        const reserved=reservedIds.size,participated=attendedIds.size
+        const notDone=pendingIds.size
+        const rate=reserved>0?Math.round(participated/reserved*100):0
+        const adjDenom=reserved-notDone
+        const adjustedRate=adjDenom>0?Math.round(participated/adjDenom*100):null
+        return{phase,reserved,participated,notDone,rate,adjustedRate}
       })
-      const reserved=reservedIds.size,participated=attendedIds.size
-      const notDone=pendingIds.size
-      const rate=reserved>0?Math.round(participated/reserved*100):0
-      const adjDenom=reserved-notDone
-      const adjustedRate=adjDenom>0?Math.round(participated/adjDenom*100):null
-      return{phase,reserved,participated,notDone,rate,adjustedRate}
-    })
-    const totalRes=rows.reduce((s,r)=>s+r.reserved,0)
-    const totalPar=rows.reduce((s,r)=>s+r.participated,0)
-    const avgRate=rows.filter(r=>r.reserved>0).length>0?Math.round(rows.filter(r=>r.reserved>0).reduce((s,r)=>s+r.rate,0)/rows.filter(r=>r.reserved>0).length):0
+    }
+    const rows1=calcPdRows(inPd1)
+    const hasP2=fromD2||toD2
+    const rows2=hasP2?calcPdRows(inPd2):null
+    const totalRes1=rows1.reduce((s,r)=>s+r.reserved,0)
+    const totalPar1=rows1.reduce((s,r)=>s+r.participated,0)
+    const avgRate1=rows1.filter(r=>r.reserved>0).length>0?Math.round(rows1.filter(r=>r.reserved>0).reduce((s,r)=>s+r.rate,0)/rows1.filter(r=>r.reserved>0).length):0
+    let statsHtml,tblHtml
+    if(hasP2){
+      const totalRes2=rows2.reduce((s,r)=>s+r.reserved,0)
+      const totalPar2=rows2.reduce((s,r)=>s+r.participated,0)
+      const avgRate2=rows2.filter(r=>r.reserved>0).length>0?Math.round(rows2.filter(r=>r.reserved>0).reduce((s,r)=>s+r.rate,0)/rows2.filter(r=>r.reserved>0).length):0
+      statsHtml=`<div class="an-stats" style="grid-template-columns:repeat(6,1fr);margin-bottom:12px">
+        <div class="an-sc" style="border-top:3px solid #3b82f6"><div class="an-sc-lbl">①期間 予約</div><div class="an-sc-val">${totalRes1}<span style="font-size:12px;color:#999">名</span></div></div>
+        <div class="an-sc" style="border-top:3px solid #3b82f6"><div class="an-sc-lbl">①期間 参加</div><div class="an-sc-val">${totalPar1}<span style="font-size:12px;color:#999">名</span></div></div>
+        <div class="an-sc" style="border-top:3px solid #3b82f6"><div class="an-sc-lbl">①参加率</div><div class="an-sc-val" style="color:${rateColor(avgRate1)}">${avgRate1}<span style="font-size:12px">%</span></div></div>
+        <div class="an-sc" style="border-top:3px solid #f59e0b"><div class="an-sc-lbl">②期間 予約</div><div class="an-sc-val">${totalRes2}<span style="font-size:12px;color:#999">名</span></div></div>
+        <div class="an-sc" style="border-top:3px solid #f59e0b"><div class="an-sc-lbl">②期間 参加</div><div class="an-sc-val">${totalPar2}<span style="font-size:12px;color:#999">名</span></div></div>
+        <div class="an-sc" style="border-top:3px solid #f59e0b"><div class="an-sc-lbl">②参加率</div><div class="an-sc-val" style="color:${rateColor(avgRate2)}">${avgRate2}<span style="font-size:12px">%</span></div></div>
+      </div>`
+      tblHtml=`<div style="overflow-x:auto"><table class="ph-tbl"><thead>
+        <tr><th rowspan="2" style="vertical-align:middle">フェーズ</th><th colspan="3" style="text-align:center;color:#3b82f6">期間①</th><th colspan="3" style="text-align:center;color:#f59e0b">期間②</th><th rowspan="2" style="text-align:right;vertical-align:middle">差（参加）</th></tr>
+        <tr><th style="text-align:right;color:#3b82f6">予約</th><th style="text-align:right;color:#3b82f6">参加</th><th style="text-align:right;color:#3b82f6">参加率</th><th style="text-align:right;color:#f59e0b">予約</th><th style="text-align:right;color:#f59e0b">参加</th><th style="text-align:right;color:#f59e0b">参加率</th></tr>
+      </thead><tbody>${rows1.map((r1,i)=>{const r2=rows2[i];const diff=r2.participated-r1.participated;const diffStr=diff===0?'—':(diff>0?'+'+diff+'名':diff+'名');const diffColor=diff>0?'#22c55e':diff<0?'#ef4444':'#999';return `<tr${r1.reserved===0&&r2.reserved===0?' style="opacity:0.4"':''}><td style="font-weight:600">${r1.phase}</td><td style="text-align:right">${r1.reserved}名</td><td style="text-align:right">${r1.participated}名</td><td style="text-align:right;color:${r1.reserved>0?rateColor(r1.rate):'#bbb'}">${r1.reserved>0?r1.rate+'%':'—'}</td><td style="text-align:right">${r2.reserved}名</td><td style="text-align:right">${r2.participated}名</td><td style="text-align:right;color:${r2.reserved>0?rateColor(r2.rate):'#bbb'}">${r2.reserved>0?r2.rate+'%':'—'}</td><td style="text-align:right;font-weight:600;color:${diffColor}">${diffStr}</td></tr>`}).join('')}</tbody></table></div>`
+    }else{
+      statsHtml=`<div class="an-stats" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="an-sc"><div class="an-sc-lbl">期間内予約</div><div class="an-sc-val">${totalRes1}<span style="font-size:12px;font-weight:400;color:#999">名</span></div></div>
+        <div class="an-sc"><div class="an-sc-lbl">期間内参加</div><div class="an-sc-val">${totalPar1}<span style="font-size:12px;font-weight:400;color:#999">名</span></div></div>
+        <div class="an-sc"><div class="an-sc-lbl">平均参加率</div><div class="an-sc-val" style="color:${rateColor(avgRate1)}">${avgRate1}<span style="font-size:12px">%</span></div></div>
+      </div>`
+      tblHtml=`<table class="ph-tbl"><thead><tr><th>フェーズ</th><th style="text-align:right">予約数</th><th style="text-align:right">参加数</th><th>参加率</th></tr></thead>
+      <tbody>${rows1.map(r=>`<tr${r.reserved===0?' style="opacity:0.4"':''}><td style="font-weight:600">${r.phase}</td><td style="text-align:right">${r.reserved}名</td><td style="text-align:right">${r.participated}名</td><td style="text-align:right;color:${r.rate!==null?rateColor(r.rate):'#bbb'}">${r.rate!==null?r.rate+'%'+(r.adjustedRate!==null&&r.adjustedRate!==r.rate?' ('+r.adjustedRate+'%)':''):'—'}</td></tr>`).join('')}</tbody></table>`
+    }
     document.getElementById('faze-content').innerHTML=`
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap">
-        <span style="font-size:11px;color:#999">期間：</span>
-        <input type="date" value="${fromD}" onchange="fazeDateFrom=this.value;renderFaze()" style="height:26px;font-size:11px;padding:0 6px;border:1px solid var(--bd);border-radius:5px;outline:none;background:var(--bg)">
+        <span style="font-size:11px;font-weight:600;color:#3b82f6">期間①</span>
+        <input type="date" value="${fromD1}" onchange="fazeDateFrom=this.value;renderFaze()" style="height:26px;font-size:11px;padding:0 6px;border:1px solid var(--bd);border-radius:5px;outline:none;background:var(--bg)">
         <span style="font-size:11px;color:#999">〜</span>
-        <input type="date" value="${toD}" onchange="fazeDateTo=this.value;renderFaze()" style="height:26px;font-size:11px;padding:0 6px;border:1px solid var(--bd);border-radius:5px;outline:none;background:var(--bg)">
-        <button onclick="fazeDateFrom='';fazeDateTo='';renderFaze()" style="height:26px;padding:0 9px;font-size:11px;border:1px solid var(--bd);border-radius:5px;background:var(--bg2);color:var(--tx2);cursor:pointer">クリア</button>
-        ${!fromD&&!toD?'<span style="font-size:10px;color:#bbb">※期間未設定の場合は全期間</span>':''}
+        <input type="date" value="${toD1}" onchange="fazeDateTo=this.value;renderFaze()" style="height:26px;font-size:11px;padding:0 6px;border:1px solid var(--bd);border-radius:5px;outline:none;background:var(--bg)">
+        <span style="font-size:11px;font-weight:600;color:#f59e0b;margin-left:8px">期間②</span>
+        <input type="date" value="${fromD2}" onchange="fazeDateFrom2=this.value;renderFaze()" style="height:26px;font-size:11px;padding:0 6px;border:1px solid var(--bd);border-radius:5px;outline:none;background:var(--bg)">
+        <span style="font-size:11px;color:#999">〜</span>
+        <input type="date" value="${toD2}" onchange="fazeDateTo2=this.value;renderFaze()" style="height:26px;font-size:11px;padding:0 6px;border:1px solid var(--bd);border-radius:5px;outline:none;background:var(--bg)">
+        <button onclick="fazeDateFrom='';fazeDateTo='';fazeDateFrom2='';fazeDateTo2='';renderFaze()" style="height:26px;padding:0 9px;font-size:11px;border:1px solid var(--bd);border-radius:5px;background:var(--bg2);color:var(--tx2);cursor:pointer">クリア</button>
       </div>
-      <div class="an-stats" style="grid-template-columns:1fr 1fr 1fr">
-        <div class="an-sc"><div class="an-sc-lbl">期間内予約</div><div class="an-sc-val">${totalRes}<span style="font-size:12px;font-weight:400;color:#999">名</span></div></div>
-        <div class="an-sc"><div class="an-sc-lbl">期間内参加</div><div class="an-sc-val">${totalPar}<span style="font-size:12px;font-weight:400;color:#999">名</span></div></div>
-        <div class="an-sc"><div class="an-sc-lbl">平均参加率</div><div class="an-sc-val" style="color:${rateColor(avgRate)}">${avgRate}<span style="font-size:12px">%</span></div></div>
-      </div>
-      <table class="ph-tbl"><thead><tr><th>フェーズ</th><th style="text-align:right">予約数</th><th style="text-align:right">参加数</th><th>参加率</th></tr></thead>
-      <tbody>${rows.map(r=>`<tr${r.reserved===0?' style="opacity:0.4"':''}><td style="font-weight:600">${r.phase}</td><td style="text-align:right">${r.reserved}名</td><td style="text-align:right">${r.participated}名</td><td style="text-align:right;color:${r.rate!==null?rateColor(r.rate):'#bbb'}">${r.rate!==null?r.rate+'%'+(r.adjustedRate!==null&&r.adjustedRate!==r.rate?' ('+r.adjustedRate+'%)':''):'—'}</td></tr>`).join('')}</tbody></table>`
+      ${statsHtml}${tblHtml}`
   }
 }
 function addAnalMedia(){
