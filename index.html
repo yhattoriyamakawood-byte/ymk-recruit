@@ -2501,9 +2501,11 @@ function renderAnal(){
     })()}`
 }
 function _miscArr(yr){if(!yr)return null;if(!MISC_COSTS[yr])MISC_COSTS[yr]=[];return MISC_COSTS[yr]}
+let _miscSaveTimer=null
+function _saveMiscOnly(){clearTimeout(_miscSaveTimer);_miscSaveTimer=setTimeout(()=>{if(typeof _sbSet==='function'&&_sbAuthed)_sbSet('misc_costs',MISC_COSTS).catch(e=>console.error(e))},1200)}
 function addMiscCost(yr){const arr=_miscArr(yr);if(!arr)return;arr.push({desc:'',amount:0});scheduleSave();renderAnal()}
 function removeMiscCost(yr,idx){const arr=_miscArr(yr);if(!arr)return;arr.splice(idx,1);scheduleSave();renderAnal()}
-function updateMiscCost(yr,idx,field,value){const arr=_miscArr(yr);if(!arr||!arr[idx])return;arr[idx][field]=field==='amount'?Number(value):value;scheduleSave()}
+function updateMiscCost(yr,idx,field,value){const arr=_miscArr(yr);if(!arr||!arr[idx])return;arr[idx][field]=field==='amount'?Number(value):value;_saveMiscOnly()}
 function showNamesPopup(el,names){
   let pop=document.getElementById('_names-pop');
   if(!pop){
