@@ -2393,10 +2393,10 @@ function renderAnal(){
   EVENTS.filter(ev=>ev.title==='インターンシップ').forEach(ev=>ev.pax.forEach(p=>{if(p.attended==='yes')internIds.add(p.stuId)}))
   sts.forEach(s=>{
     const m=s.media||'不明'
-    if(!mediaMap[m])mediaMap[m]={e:0,offer:0,accepted:0,intern:0}
+    if(!mediaMap[m])mediaMap[m]={e:0,offer:0,accepted:0,intern:0,offerNames:[],acceptedNames:[]}
     mediaMap[m].e++
-    if(['承諾待ち','内定後フォロー','内定承諾','承諾後フォロー','内定辞退','承諾後辞退'].includes(s.stage))mediaMap[m].offer++
-    if(s.stage==='内定承諾'||s.stage==='承諾後フォロー')mediaMap[m].accepted++
+    if(['承諾待ち','内定後フォロー','内定承諾','承諾後フォロー','内定辞退','承諾後辞退'].includes(s.stage)){mediaMap[m].offer++;mediaMap[m].offerNames.push(s.ln+s.fn)}
+    if(s.stage==='内定承諾'||s.stage==='承諾後フォロー'){mediaMap[m].accepted++;mediaMap[m].acceptedNames.push(s.ln+s.fn)}
     if(internIds.has(s.id))mediaMap[m].intern++
   })
   const yrLabel=selYears.size===0?'全年度':[...selYears].sort().map(y=>y+'年卒').join('・')
@@ -2436,8 +2436,8 @@ function renderAnal(){
       </td>
       <td style="text-align:center;vertical-align:top;padding-top:10px">${d.e}</td>
       <td style="text-align:center;vertical-align:top;padding-top:10px">${d.intern}${d.e>0?'<br><span style="font-size:10px;color:#888">('+Math.round(d.intern/d.e*100)+'%)</span>':''}</td>
-      <td style="text-align:center;vertical-align:top;padding-top:10px">${d.offer}${d.intern>0?'<br><span style="font-size:10px;color:#888">('+Math.round(d.offer/d.intern*100)+'%)</span>':''}</td>
-      <td style="text-align:center;vertical-align:top;padding-top:10px">${d.accepted}${d.offer>0?'<br><span style="font-size:10px;color:#888">('+Math.round(d.accepted/d.offer*100)+'%)</span>':''}</td>
+      <td style="text-align:center;vertical-align:top;padding-top:10px">${d.offer}${d.offerNames.length?`<i class="ti ti-info-circle" title="${d.offerNames.join('・')}" style="font-size:10px;color:#aaa;cursor:help;vertical-align:super;margin-left:2px"></i>`:''}${d.intern>0?'<br><span style="font-size:10px;color:#888">('+Math.round(d.offer/d.intern*100)+'%)</span>':''}</td>
+      <td style="text-align:center;vertical-align:top;padding-top:10px">${d.accepted}${d.acceptedNames.length?`<i class="ti ti-info-circle" title="${d.acceptedNames.join('・')}" style="font-size:10px;color:#aaa;cursor:help;vertical-align:super;margin-left:2px"></i>`:''}${d.offer>0?'<br><span style="font-size:10px;color:#888">('+Math.round(d.accepted/d.offer*100)+'%)</span>':''}</td>
       <td style="vertical-align:top;min-width:220px;max-width:280px">
         ${analYr===null?`<span style="font-size:11px;color:#aaa">年度を1つ選択すると費用を編集できます</span>`:`${costRows}<div style="margin-top:5px"><button onclick="addMediaCost('${media}',${analYr})" style="height:22px;padding:0 8px;font-size:11px;border:1px dashed var(--bd);border-radius:4px;background:none;color:#999;cursor:pointer" onmouseover="this.style.color='#333';this.style.borderColor='#333'" onmouseout="this.style.color='#999';this.style.borderColor='var(--bd)'">＋ プランを追加</button></div>`}
         ${_renderInvoice(media)}
