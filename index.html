@@ -2341,10 +2341,14 @@ function renderFaze(){
     document.getElementById('faze-content').innerHTML=`
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap">
         <span style="font-size:11px;font-weight:600;color:#3b82f6">前</span>
+        <input type="month" value="${_fazeMonthVal(fromD1,toD1)}" onchange="fazeSetMonth(1,this.value)" title="月で選択" style="height:26px;font-size:11px;padding:0 6px;border:1px solid var(--bd);border-radius:5px;outline:none;background:var(--bg)">
+        <span style="font-size:10px;color:#bbb">または</span>
         <input type="date" value="${fromD1}" onchange="fazeDateFrom=this.value;renderFaze()" style="height:26px;font-size:11px;padding:0 6px;border:1px solid var(--bd);border-radius:5px;outline:none;background:var(--bg)">
         <span style="font-size:11px;color:#999">〜</span>
         <input type="date" value="${toD1}" onchange="fazeDateTo=this.value;renderFaze()" style="height:26px;font-size:11px;padding:0 6px;border:1px solid var(--bd);border-radius:5px;outline:none;background:var(--bg)">
         <span style="font-size:11px;font-weight:600;color:#f59e0b;margin-left:8px">後</span>
+        <input type="month" value="${_fazeMonthVal(fromD2,toD2)}" onchange="fazeSetMonth(2,this.value)" title="月で選択" style="height:26px;font-size:11px;padding:0 6px;border:1px solid var(--bd);border-radius:5px;outline:none;background:var(--bg)">
+        <span style="font-size:10px;color:#bbb">または</span>
         <input type="date" value="${fromD2}" onchange="fazeDateFrom2=this.value;renderFaze()" style="height:26px;font-size:11px;padding:0 6px;border:1px solid var(--bd);border-radius:5px;outline:none;background:var(--bg)">
         <span style="font-size:11px;color:#999">〜</span>
         <input type="date" value="${toD2}" onchange="fazeDateTo2=this.value;renderFaze()" style="height:26px;font-size:11px;padding:0 6px;border:1px solid var(--bd);border-radius:5px;outline:none;background:var(--bg)">
@@ -2353,6 +2357,8 @@ function renderFaze(){
       ${statsHtml}${tblHtml}`
   }
 }
+function _fazeMonthVal(f,t){if(!f||!t||f.slice(0,7)!==t.slice(0,7))return'';const[y,m]=f.split('-').map(Number);const last=new Date(y,m,0).getDate();return f===f.slice(0,7)+'-01'&&t===f.slice(0,7)+'-'+String(last).padStart(2,'0')?f.slice(0,7):''}
+function fazeSetMonth(which,v){let f='',t='';if(v){const[y,m]=v.split('-').map(Number);const last=new Date(y,m,0).getDate();f=v+'-01';t=v+'-'+String(last).padStart(2,'0')}if(which===1){fazeDateFrom=f;fazeDateTo=t}else{fazeDateFrom2=f;fazeDateTo2=t}renderFaze()}
 function addAnalMedia(){
   const inp=document.getElementById('anal-media-inp');if(!inp)return
   const v=inp.value.trim();if(!v){toast('媒体名を入力してください');return}
