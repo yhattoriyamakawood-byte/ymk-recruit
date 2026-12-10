@@ -288,6 +288,7 @@ html,body{height:100%;overflow:hidden}
       <select class="f-sel" id="sch-title-sel" onchange="onSchTitleChange()">
         <option>エントリー</option><option>個別面談</option><option>インターンシップ</option><option>グループワーク</option><option>RC面談①</option><option>役員面接</option><option>RC面談②</option><option>最終面接</option><option>フォローイベント</option><option>承諾待ち</option><option>内定後フォロー</option><option>内定辞退</option><option>内定承諾</option><option>承諾後フォロー</option><option>承諾後辞退</option><option>内定承諾面談</option><option>不合格</option><option>辞退</option><option>会社説明会</option><option>その他（自由入力）</option</select>
     </div>
+    <div class="f-row" id="sch-cand-row" style="display:none"><label class="f-lbl">既存イベント</label><div id="sch-cand-list" style="display:flex;flex-direction:column;gap:4px"></div></div>
     <div class="f-row" id="sch-custom-row"><label class="f-lbl">メモ</label><input class="f-inp" id="sch-title-custom"></div>
     <div class="f-2"><div class="f-row"><label class="f-lbl">日付</label><input class="f-inp" type="date" id="sch-date" onchange="if(this.value){const cb=document.getElementById('sch-scheduling');if(cb.checked){cb.checked=false;const t=document.getElementById('sch-time');if(!t.value)t.value='10:00'};autoFillSchTime()}"></div><div class="f-row"><label class="f-lbl">時刻</label><input class="f-inp" type="time" id="sch-time" value="10:00"></div></div>
     <div class="f-row"><label class="f-lbl">場所</label>
@@ -830,7 +831,7 @@ function schChipHTML(s){
   const c=cMap[_schDisp]||{bg:'#f8f8f8',tx:'#444',bd:'#ccc'};
   const chip1=`<span style="display:inline-flex;align-items:flex-start;flex-direction:column;gap:1px;font-size:10px;padding:2px 6px;border-radius:5px;background:${c.bg};color:${c.tx};border:.5px solid ${c.bd}"><span style="font-size:9px;font-weight:600;line-height:1.3">${_schDisp}</span><span style="display:flex;align-items:center;gap:3px;font-size:10px"><i class="ti ti-calendar-event" style="font-size:10px"></i>${fmtDateW(s.sch.date)} ${s.sch.time}</span></span>`
   const _today=new Date().toISOString().slice(0,10)
-  const _next2=EVENTS.filter(ev=>{const p=ev.pax.find(px=>px.stuId===s.id);const ek=(ev.date||'')+'T'+(ev.time||'00:00');return p&&p.attended!=='yes'&&p.attended!=='no'&&ev.id!==s.sch.evId&&(ev.date||'')>=_today}).sort((a,b)=>((a.date||'')+'T'+(a.time||'00:00'))<((b.date||'')+'T'+(b.time||'00:00'))?-1:1)[0]
+  const _next2=EVENTS.filter(ev=>{const p=ev.pax.find(px=>px.stuId===s.id);const ek=(ev.date||'')+'T'+(ev.time||'00:00');return p&&p.attended!=='yes'&&p.attended!=='no'&&ev.id!=s.sch.evId&&!((ev.date||'')===s.sch.date&&(ev.time||'')===(s.sch.time||''))&&(ev.date||'')>=_today}).sort((a,b)=>((a.date||'')+'T'+(a.time||'00:00'))<((b.date||'')+'T'+(b.time||'00:00'))?-1:1)[0]
   if(!_next2)return chip1
   const _d2=_next2.title.split('・').find(p=>p===s.stage)||_next2.title
   const c2=cMap[_d2]||{bg:'#f8f8f8',tx:'#444',bd:'#ccc'}
@@ -840,7 +841,38 @@ function rateBg(r){if(r>=70)return'#c0dd97';if(r>=50)return'#fac775';return'#f7a
 function rateColor(r){if(r>=70)return'#27500a';if(r>=50)return'#ba7517';return'#a32d2d'}
 function setSchLoc(v,el){schLocType=v;document.querySelectorAll('#sch-loc-toggle .loc-opt').forEach(x=>x.classList.toggle('on',x===el))}
 function setEvLoc(v,el){evLocType=v;document.querySelectorAll('#ev-loc-toggle .loc-opt').forEach(x=>x.classList.toggle('on',x===el))}
-function onSchTitleChange(){const v=document.getElementById('sch-title-sel').value;autoFillSchTime()}
+function onSchTitleChange(){const v=document.getElementById('sch-title-sel').value;autoFillSchTime();renderSchCandidates()}
+let _schCands=[]
+function renderSchCandidates(){
+  const row=document.getElementById('sch-cand-row'),list=document.getElementById('sch-cand-list');if(!row||!list)return
+  const sel=document.getElementById('sch-title-sel').value
+  if(!sel||sel==='その他（自由入力）'){row.style.display='none';return}
+  const esc=t=>String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')
+  const seen=new Set();_schCands=[]
+  EVENTS.filter(e=>e.date&&(e.title===sel||(e.title||'').split('・').includes(sel))).sort((a,b)=>((b.date||'')+(b.time||''))<((a.date||'')+(a.time||''))?-1:1).forEach(e=>{
+    const k=[e.date,e.time||'',e.locDetail||'',[...(e.staff||[])].sort().join('|'),e.note||''].join('/')
+    if(seen.has(k)||_schCands.length>=6)return
+    seen.add(k);_schCands.push(e)
+  })
+  if(!_schCands.length){row.style.display='none';return}
+  row.style.display=''
+  list.innerHTML=_schCands.map((e,i)=>{
+    const staff=(e.staff||[]).join('・')
+    const sub=[e.note,e.locDetail].filter(Boolean).join(' / ')
+    return`<button type="button" onclick="applySchCandidate(${i})" style="text-align:left;border:1px solid var(--bd);border-radius:6px;background:var(--bg);padding:4px 8px;cursor:pointer;font-size:11px;line-height:1.4"><div style="font-weight:600">${esc(fmtDateW(e.date))} ${esc(e.time||'')}<span style="font-weight:400;color:#666;margin-left:6px">${esc(staff)||'参加者なし'}</span></div>${sub?`<div style="color:#999;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</div>`:''}</button>`
+  }).join('')
+}
+function applySchCandidate(i){
+  const e=_schCands[i];if(!e)return
+  const cb=document.getElementById('sch-scheduling');if(cb)cb.checked=false
+  document.getElementById('sch-date').value=e.date||''
+  document.getElementById('sch-time').value=e.time||'10:00'
+  document.getElementById('sch-loc-detail').value=e.locDetail||''
+  document.getElementById('sch-title-custom').value=e.note||''
+  schLocType=e.loc||'WEB';document.querySelectorAll('#sch-loc-toggle .loc-opt').forEach(x=>x.classList.toggle('on',x.textContent===schLocType))
+  buildSchStaffToggles(e.staff||[])
+  toast('既存イベントの内容を入力しました')
+}
 function getCur(){return document.querySelector('.sc.on')?.id?.replace('sc-','')}
 function closeModal(id){document.getElementById(id).classList.remove('show')}
 function toast(msg,dur=2500){const t=document.getElementById('toast');t.innerHTML=msg;t.style.opacity='1';setTimeout(()=>t.style.opacity='0',dur)}
@@ -1162,6 +1194,7 @@ function openScheduleModal(stuId,e){
   if(!s.sch?.time)autoFillSchTime()
   buildSchStaffToggles(s.sch?.staff||[])
   document.getElementById('sch-staff-inp').value=''
+  renderSchCandidates()
   document.getElementById('ov-schedule').classList.add('show')
 }
 
@@ -1645,7 +1678,7 @@ function renderKB(){
       const cardsEl=document.createElement('div');cardsEl.className='kb-cards'
       cards.forEach(s=>{
         const _kbEv=getStudentNextEv(s.id);const _kbDate=_kbEv?_kbEv.date:s.sch?.date;const _kbTime=_kbEv?_kbEv.time:s.sch?.time;const hasSch=!!_kbDate;const days=hasSch?dUntil(_kbDate):null;const soon=hasSch&&days<=3&&days>=0
-        const _kb2today=new Date().toISOString().slice(0,10);const _kbEv2=EVENTS.filter(ev=>{const p=ev.pax.find(px=>px.stuId===s.id);return p&&p.attended!=='yes'&&p.attended!=='no'&&ev.id!==(_kbEv?.id||(s.sch?.evId)||'__')&&(ev.date||'')>=_kb2today}).sort((a,b)=>((a.date||'')+'T'+(a.time||'00:00'))<((b.date||'')+'T'+(b.time||'00:00'))?-1:1)[0]||null
+        const _kb2today=new Date().toISOString().slice(0,10);const _kbEv2=EVENTS.filter(ev=>{const p=ev.pax.find(px=>px.stuId===s.id);return p&&p.attended!=='yes'&&p.attended!=='no'&&ev.id!=(_kbEv?.id||(s.sch?.evId)||'__')&&!((ev.date||'')===(_kbDate||'')&&(ev.time||'')===(_kbTime||''))&&(ev.date||'')>=_kb2today}).sort((a,b)=>((a.date||'')+'T'+(a.time||'00:00'))<((b.date||'')+'T'+(b.time||'00:00'))?-1:1)[0]||null
         const card=document.createElement('div')
         card.className=`kc${s.scheduling?' scheduling':''}${selPipeId===s.id?' selected':''}`
         card.style.position='relative'
