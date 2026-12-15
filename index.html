@@ -874,7 +874,8 @@ function renderSchCandidates(){
     return fa?(ka<kb?-1:1):(ka<kb?1:-1)
   }).forEach(e=>{
     const k=[e.date,e.time||'',e.locDetail||'',[...(e.staff||[])].sort().join('|'),e.note||''].join('/')
-    if(seen.has(k)||_schCands.length>=10)return
+    const _td=localDateStr(),_past=(e.date||'')<_td
+    if(seen.has(k)||(_past&&_schCands.filter(c=>(c.date||'')<_td).length>=10))return
     seen.add(k);_schCands.push(e)
   })
   row.style.display=''
