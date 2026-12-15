@@ -866,9 +866,15 @@ function renderSchCandidates(){
   const seen=new Set();_schCands=[]
   const _FOLLOW=['フォローイベント','承諾待ち','内定後フォロー','承諾後フォロー','内定承諾面談']
   const _keys=_FOLLOW.includes(sel)?_FOLLOW:[sel]
-  EVENTS.filter(e=>e.date&&(e.title||'').split('・').some(p=>_keys.includes(p))).sort((a,b)=>((b.date||'')+(b.time||''))<((a.date||'')+(a.time||''))?-1:1).forEach(e=>{
+  EVENTS.filter(e=>e.date&&(e.title||'').split('・').some(p=>_keys.includes(p))).sort((a,b)=>{
+    // 今日以降は近い順（早い順）、そのあとに過去を新しい順
+    const t=localDateStr(),ka=(a.date||'')+(a.time||''),kb=(b.date||'')+(b.time||''),fa=(a.date||'')>=t,fb=(b.date||'')>=t
+    if(fa!==fb)return fa?-1:1
+    if(ka===kb)return 0
+    return fa?(ka<kb?-1:1):(ka<kb?1:-1)
+  }).forEach(e=>{
     const k=[e.date,e.time||'',e.locDetail||'',[...(e.staff||[])].sort().join('|'),e.note||''].join('/')
-    if(seen.has(k)||_schCands.length>=6)return
+    if(seen.has(k)||_schCands.length>=10)return
     seen.add(k);_schCands.push(e)
   })
   row.style.display=''
