@@ -772,6 +772,17 @@ function pushUndo(){
   const rb=document.getElementById('redo-btn');if(rb){rb.style.opacity='0.4';rb.style.pointerEvents='none'}
   scheduleSave()
 }
+function _undoPersist(beforeStu,beforeEv){
+  // 元に戻す/やり直しで変わった学生・イベントだけ「新しい更新」として扱い、保存で上書きされないようにする
+  const strip=(k,v)=>k==='_updatedAt'?undefined:v
+  const bs=new Map(beforeStu.map(s=>[s.id,JSON.stringify(s,strip)]))
+  STUDENTS.forEach(s=>{if(bs.get(s.id)!==JSON.stringify(s,strip)){s._updatedAt=Date.now();if(typeof _dirtyStu!=='undefined')_dirtyStu.add(s.id)}})
+  const be=new Map(beforeEv.map(e=>[e.id,JSON.stringify(e)]))
+  EVENTS.forEach(e=>{_deletedEventIds.delete(e.id);if(be.get(e.id)!==JSON.stringify(e))_dirtyEvents.add(e.id)})
+  beforeEv.forEach(e=>{if(!EVENTS.some(x=>x.id===e.id))_deletedEventIds.add(e.id)})
+  scheduleSave()
+  if(selId&&STUDENTS.some(x=>x.id===selId))selStu(selId,true)
+}
 function undo(){
   if(!_undoStack.length){toast('元に戻す操作はありません');return}
   _redoStack.push({stu:JSON.parse(JSON.stringify(STUDENTS)),ev:JSON.parse(JSON.stringify(EVENTS)),med:[...MEDIAS],yrs:[...YEARS]})
@@ -785,6 +796,7 @@ function undo(){
   const rb=document.getElementById('redo-btn');if(rb){rb.style.opacity='1';rb.style.pointerEvents='auto'}
   syncPipelineEvents();buildYrDD();buildMediaDDs();renderDash();renderStu()
   const cur=getCur();if(cur==='pipe')renderKB();if(cur==='evnt')renderEvList();if(cur==='faze')renderFaze();if(cur==='anal')renderAnal()
+  {const _c=_redoStack[_redoStack.length-1];_undoPersist(_c.stu,_c.ev)}
   toast('元に戻しました')
 }
 function redo(){
@@ -799,6 +811,7 @@ function redo(){
   const rb=document.getElementById('redo-btn');if(rb){rb.style.opacity=_redoStack.length?'1':'0.4';rb.style.pointerEvents=_redoStack.length?'auto':'none'}
   syncPipelineEvents();buildYrDD();buildMediaDDs();renderDash();renderStu()
   const cur=getCur();if(cur==='pipe')renderKB();if(cur==='evnt')if(cur==='faze')renderFaze();if(cur==='anal')renderAnal()
+  {const _c=_undoStack[_undoStack.length-1];_undoPersist(_c.stu,_c.ev)}
   toast('やり直しました')
 }
 document.addEventListener('keydown',function(e){
