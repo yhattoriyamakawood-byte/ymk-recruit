@@ -1802,6 +1802,22 @@ function togglePaxStatus(evId,pi,field,val,e){
     }
   }
   if(field==='attended'&&ev.pax[pi].attended!==null){const _stu=STUDENTS.find(s=>s.id===ev.pax[pi].stuId);if(_stu){if(_stu.sch?.evId===evId){const _now=new Date();const _nextEv=EVENTS.filter(e=>e.id!==evId&&e.pax.some(p=>p.stuId===_stu.id)&&new Date(e.date+'T'+(e.time||'00:00'))>_now).sort((a,b)=>new Date(a.date+'T'+(a.time||'00:00'))-new Date(b.date+'T'+(b.time||'00:00')))[0];if(_nextEv){_stu.sch={title:_nextEv.title,date:_nextEv.date,time:_nextEv.time,loc:_nextEv.loc,locDetail:_nextEv.locDetail,evId:_nextEv.id,staff:_nextEv.staff};_stu.scheduling=false}};autoUpdateStage(_stu);_stu._updatedAt=Date.now();_saveSingleStudent(_stu.id)}}
+  // 内定後フォロー参加→承諾待ち / 承諾後フォロー参加→内定承諾（次の予定が未定の場合のみ）
+  if(field==='attended'&&ev.pax[pi].attended==='yes'){
+    const _fs=STUDENTS.find(s=>s.id===ev.pax[pi].stuId)
+    if(_fs&&!['辞退','不合格','内定辞退','承諾後辞退'].includes(_fs.stage)){
+      const _t=ev.title.split('・');const _fn=getStudentNextEv(_fs.id)
+      const _hasNext=_fn&&_fn.id!==evId
+      let _to=null
+      if(_t.includes('承諾後フォロー')){if(!['内定承諾'].includes(_fs.stage))_to='内定承諾'}
+      else if(_t.includes('内定後フォロー')){if(!['承諾待ち','内定承諾','承諾後フォロー'].includes(_fs.stage))_to='承諾待ち'}
+      if(_to&&!_hasNext){
+        _fs.stage=_to;_fs.hist.forEach(h=>delete h.cur);_fs.hist.push({d:todayMD(),s:_to,cur:true});_fs.sch=null;_fs.scheduling=false
+        toast(`${_fs.ln} ${_fs.fn} → ${_to}`)
+        _fs._updatedAt=Date.now();_saveSingleStudent(_fs.id)
+      }
+    }
+  }
   const _sv=selEvId,_sp=window._evPastExp;scheduleSave();if(window._evListDraw)window._evListDraw();if(selEvId!==_sv||window._evPastExp!==_sp){selEvId=_sv;window._evPastExp=_sp;renderEvList()}renderDash();if(getCur()==='stud'&&selId)selStu(selId,true)
   if(getCur()==='pipe')renderKB()
 }
